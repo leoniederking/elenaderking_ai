@@ -5,13 +5,16 @@ import numpy as np
 from supremacy import helpers
 
 # This is your team name
-CREATOR = "SimpleAI"
+CREATOR = "elenaderking"
 
 
 def tank_ai(tank, info, game_map):
     """
     Function to control tanks.
     """
+    if tank.health != 0:
+         if tank.uid in info["first_tanks"]:
+              tank.speed = 0
     if not tank.stopped:
         if tank.stuck:
             tank.set_heading(np.random.random() * 360.0)
@@ -49,6 +52,8 @@ class PlayerAi:
         self.build_queue = helpers.BuildQueue(
             ["mine", "tank", "ship", "jet"], cycle=True
         )
+        self.ntanks = {}
+        self.nships = {}
 
     def run(self, t: float, dt: float, info: dict, game_map: np.ndarray):
         """
@@ -58,11 +63,40 @@ class PlayerAi:
         # Get information about my team
         myinfo = info[self.team]
 
+        # erste Tanks
+        myinfo["first_tanks"] = list()
+
+        # erste Base andere Strategie als andere
+        first_base = myinfo["bases"][0]
+        self.ntanks[first_base.uid] = 0
+        self.nships[first_base.uid] = 0
+
+        tank = first_base.build_tank()
+        myinfo["first_tanks"].append(tank.uid)
+        self.ntanks[first_base.uid] +=1
+
+        first_base.build_ship()
+        self.nships[first_base.uid] +=1
+
+        if self.ntanks[first_base.uid] < 10:
+                    if first_base.crystal > first_base.cost("tank"):
+                        tank = first_base.build_tank(heading=360 * np.random.random())
+                        self.ntanks[uid] += 1
+        
+        if first_base.crystal > first_base.cost("jet"):
+             first_base.build_jet()
+             
+
         # Iterate through all my bases and process build queue
-        for base in myinfo["bases"]:
-            # Calling the build_queue will return the object that was built by the base.
-            # It will return None if the base did not have enough resources to build.
+        for base in myinfo["bases"][1:]:
+            uid = base.uid
+            if uid not in self.ntanks:
+                self.ntanks[uid] = 0
+                self.nships[uid] = 0
+
             obj = self.build_queue(base)
+            
+
 
         # Try to find an enemy target
         # If there are multiple teams in the info, find the first team that is not mine
